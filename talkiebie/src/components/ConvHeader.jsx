@@ -12,16 +12,36 @@ import {
     FaPencilAlt    // For the edit pencil
 } from 'react-icons/fa';
 
+import { useNavigate } from 'react-router-dom';
+import AllConnection from '../context/AllConnection';
+
 const ConvHeader = ({ setLeftOptionsDisplay,
     username = "hannah ✨ message me cutie 😊"
 }) => {
+    const navigate = useNavigate();
+    const { socket, manualclose } = React.useContext(AllConnection);
+    const removeConnection = () => {
+        /* socket.current.send(JSON.stringify({ type: "audio-terminate", message: "you terminated the audio" }));*/
+        /* manualclose.current = true;
+         if (socket.current && (
+             socket.current.readyState === WebSocket.OPEN ||
+             socket.current.readyState === WebSocket.CONNECTING
+         )) {
+ 
+             console.log('dist');
+             socket.current.close();
+         }
+ */
+        navigate('/chat', { replace: true })
+
+    }
     return (
         <div className="convenav">
 
 
             {/* Left Section: Back button & User Info */}
             <div className="conveuser">
-                <button className="back-btn" aria-label="Back">
+                <button className="back-btn" aria-label="Back" onClick={removeConnection}>
                     <FaChevronLeft />
                 </button>
 
@@ -57,7 +77,7 @@ const ConvHeader = ({ setLeftOptionsDisplay,
                     <FaEllipsisV />
                 </button>
             </div>
-        </div>
+        </div >
     );
 };
 

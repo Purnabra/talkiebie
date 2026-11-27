@@ -1,10 +1,12 @@
 import '../assets/css/NavBar.css';
 
+import { useNavigate } from 'react-router-dom';
+
 
 export default function Navbar({ onMenuClick, activeTab, setActiveTab }) {
     const tabs = ['Home', 'Messages', 'Notifications', 'Settings'];
 
-
+    const navigate = useNavigate();
 
     /* const handleClick = () => {
  
@@ -51,7 +53,7 @@ export default function Navbar({ onMenuClick, activeTab, setActiveTab }) {
             </div>
 
             <div className="navbar-actions">
-                <button className="navbar-new-post">
+                <button className="navbar-new-post" onClick={() => { navigate('/createpost', { replace: true }) }}>
                     <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                     </svg>

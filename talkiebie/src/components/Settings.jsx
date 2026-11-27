@@ -16,7 +16,6 @@ const Settings = () => {
     const [isChatOpen, setIsChatOpen] = useState(false);
 
     const [isSettingtOpen, setIsSettingtOpen] = useState(false);
-    const location = useLocation();
 
     const [currentPanel, setCurrentPanel] = useState("profile");
     const {
@@ -34,9 +33,7 @@ const Settings = () => {
     const [messages, setMessages] = useState([]);
 
 
-    setTimeout(() => {
-        setUrl(location.pathname);
-    }, 0);
+
 
     return (
         <>
@@ -67,7 +64,7 @@ const Settings = () => {
                         <div className="creators-column-chat-layout chat-room-pane" style={{ borderRight: "1px solid #282828", height: "100%" }} >
                             {<SettingRightPanel currentPanel={currentPanel} setCurrentPanel={setCurrentPanel} isChatOpen={isChatOpen} />}
                         </div>
-                        <div style={{ width: "40px", background: "#0f0f0f" }}></div>
+                        {/*<div style={{ width: "40px", background: "#0f0f0f" }}></div> */}
                     </main>
                 </div>
             </div>

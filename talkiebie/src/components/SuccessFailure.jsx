@@ -5,12 +5,12 @@ const SuccessFailure = ({ message, color }) => {
         // #11141d  #ee1717
         <>
 
-            <div style={{ position: "absolute", top: "10px", right: "39px", width: "400px", height: "50px", zIndex: 100, background: "#11141d", border: "2px solid #11141d", borderRadius: "6px", scrollbarWidth: "none" }} align={'center'}>
+            <div style={{ position: "absolute", top: "10px", right: "39px", width: "450px", height: "50px", zIndex: 100, background: "#11141d", border: "2px solid #11141d", borderRadius: "6px", scrollbarWidth: "none" }} align={'center'}>
 
 
 
 
-                <div style={{ height: "40px", width: "100%", wordBreak: "break-word", overflow: "auto", scrollbarWidth: "none", minHeight: "40px", color: color, fontWeight: "600" }}>
+                <div style={{ height: "40px", width: "100%", wordBreak: "break-word", overflow: "auto", scrollbarWidth: "none", minHeight: "40px", color: color, fontWeight: "600", fontSize: "13px" }}>
                     {message}</div>
 
 

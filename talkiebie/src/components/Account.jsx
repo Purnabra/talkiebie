@@ -30,9 +30,9 @@ const Account = ({ isChatOpen, setCurrentPanel }) => {
         {
             title: "Active Sessions",
             action: () => console.log("Notifications"),
-            urlMobile: '/setting/mobile/account/all-sessions',
-            urlDesktop: '/setting/account/all-sessions',
-            tag: "account/all-sessions"
+            urlMobile: '/setting/mobile/account/active-session',
+            urlDesktop: '/setting/account/active-session',
+            tag: "account/active-session"
         },
         {
             title: "Account Deactivation/Deletion",

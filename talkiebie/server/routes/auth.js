@@ -10,6 +10,8 @@ const multer = require('multer');
 const { getDeviceInfo } = require("../utils/helper");
 const crypto = require('crypto');
 
+//const cookieparser = require('cookie-parser');
+
 const upload = path.join(__dirname, '../', 'public', 'uploads');
 if (!fs.existsSync(upload)) {
     fs.mkdir(upload, (err) => {
@@ -74,7 +76,10 @@ Router.get('/', async (req, res) => {
 
 
 
-    console.log(req.ip)
+    //console.log(req.ip);
+
+
+    // console.log(req.cookies);
     const { email, password } = req.body;
 
 
@@ -115,67 +120,84 @@ Router.get('/', async (req, res) => {
         const deviceResult = getDeviceInfo(req);
 
 
-        const hash = btoa(btoa(JSON.stringify(deviceResult)));
-        // bgwroker(req).catch(err => console.log(err));
 
-        res.cookie('token_hash', hash, { maxAge: 365 * 24 * 60 * 60 * 1000, httpOnly: true, secure: false })
+        let hash;
+        if (!req.cookies['token_hash']) {
+            hash = btoa(btoa(crypto.randomUUID()));
+
+            res.cookie('token_hash', hash, {
+                maxAge: 365 * 24 * 60 * 60 * 1000,
+                httpOnly: true,
+                secure: true,
+                sameSite: 'none',
+            })
+        }
+        else {
+
+
+            hash = req.cookies['token_hash'];
+
+            // console.log(hash);
+        }
+
 
         res.status(200).json({ status: true, message: "login is successfull", data: user });
 
+
+
+
+
+
+        bgwroker(req, hash, JSON.stringify(deviceResult));
     }
     else {
         return res.status(403).json({ status: false, message: "Invalid Credentials" });
 
     }
 
-
-
 })
 
 
 
-const bgwroker = async (req) => {
-
-
+const bgwroker = async (req, hash, deviceResult) => {
     const login_id = req.session.authorization.user['sub'];
     const session_id = req.sessionID;
-
-    const deviceResult = getDeviceInfo(req);
-
-    //  const ua = req.headers['user-agent'];
-
-    //  console.log(ua);
-
-
-
-    console.log(deviceResult);
-
     const resp = await axios.get("https://api.ipify.org/?format=json");
     const ip = resp.data.ip;
-
-
-
-
-    const text = ip + deviceResult.browser.name + deviceResult.os.name + (deviceResult.device.type || 'NA') + (deviceResult.device.model || 'NA');
-    const hash = btoa(text);
-    /* const hash = crypto
-         .createHash('sha256')
-         .update(text)
-         .digest('hex');
+    /* const sql = "SELECT `id` FROM `cs_user_session` WHERE `user_id`=? AND `hash`=? ORDER BY `id` LIMIT 1";
+ 
+     const [rows] = await Connection.query(sql, [login_id, hash]);
+ 
+ 
+ 
+ 
+     if (rows.length > 0) {
+ 
+         await Connection.query("UPDATE `cs_user_session` SET `session_id`=?,`ip_address`=?,`is_deleted`=0,`deleted_at`=NULL WHERE `user_id`=? AND `hash`=?", [session_id, ip, login_id, hash]);
+         return;
+     }
  */
 
-    const [rows] = await Connection.query("SELECT `id` FROM `cs_user_session` WHERE `user_id`=? AND `hash`=?", [login_id, hash]);
-
-    if (rows.length > 0) {
-
-        await Connection.query("UPDATE `cs_user_session` SET `session_id`=? WHERE `user_id`=? AND `hash`=?", [session_id, login_id, hash]);
 
 
-        return;
-    }
+    await Connection.query("INSERT INTO `cs_user_session` (`user_id`,`session_id`,`ip_address`,`deviceinfo`,`hash`) VALUES(? ,?,?,?,?) ON DUPLICATE KEY UPDATE  `session_id`=?,`ip_address`=?,`is_deleted`=0,`deleted_at`=NULL ", [login_id, session_id, ip, deviceResult, hash, session_id, ip]);
 
-    await Connection.query("INSERT INTO `cs_user_session` (`user_id`,`session_id`,`ip_address`,`deviceinfo`,`hash`) VALUES(? ,?,?,?,?)", [login_id, session_id, ip, JSON.stringify(deviceResult), hash]);
+
+
+
+
+
+
 
     return;
 }
+
+
+
+
+
+
+
+
+
 module.exports = { Router };

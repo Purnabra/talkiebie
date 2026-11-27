@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from "react-router-dom";
 
 
@@ -13,9 +13,9 @@ const Login = ({ isLogin, styles, setIsLogin, setPopup, setContent, el }) => {
         const formdata = new FormData(e.target);
 
 
-        // console.log(formdata);
 
-        //  return;
+
+
 
         fetch("https://carried-overturn-joystick.ngrok-free.dev/api/login", {
             method: "POST",
@@ -44,37 +44,44 @@ const Login = ({ isLogin, styles, setIsLogin, setPopup, setContent, el }) => {
                     if (el.current) {
                         el.current.classList.remove(styles['progressBarAnimation']);
                     }
-                    if (data.status) navigate('/chat', { replace: true });
+                    if (data.status) navigate('/', { replace: true });
 
                 }, 1800);
             })
             .catch((err) => console.log(err));
+
+
+
+
     };
 
 
 
 
-
     return (
-        <div className={`${styles['form-box']} ${isLogin ? styles.active : ''}`} id="login-form">
-            <div className={styles['logo-header']}>
-                <h2>Welcome Back</h2>
-                <p>Login to your account</p>
-            </div>
-            <form onSubmit={loginSubmit} id="loginForm">
-                <div className={styles['input-group']}>
-                    <input type="text" placeholder="Username or Email" name="email" id="email" />
+        <>
+            {(<div className={`${styles['form-box']} ${styles.active}`} id="login-form">
+                <div className={styles['logo-header']}>
+                    <h2>Welcome Back</h2>
+                    <p>Login to your account</p>
                 </div>
-                <div className={styles['input-group']}>
-                    <input type="password" placeholder="Password" name="password" id="password" />
+                <form onSubmit={loginSubmit} id="loginForm">
+                    <div className={styles['input-group']}>
+                        <input type="text" placeholder="Username or Email" name="email" id="email" />
+                    </div>
+                    <div className={styles['input-group']}>
+                        <input type="password" placeholder="Password" name="password" id="password" />
+                    </div>
+                    <button type="submit" className={styles['btn-primary']}>Log In</button>
+                </form>
+                <div className={styles['toggle-text']}>
+                    Don't have an account?{' '}
+                    <a href="#" onClick={(e) => { e.preventDefault(); navigate('/register', { replace: true }); }}>Sign up</a>
                 </div>
-                <button type="submit" className={styles['btn-primary']}>Log In</button>
-            </form>
-            <div className={styles['toggle-text']}>
-                Don't have an account?{' '}
-                <a href="#" onClick={(e) => { e.preventDefault(); setIsLogin(false); }}>Sign up</a>
-            </div>
-        </div>
+            </div>)}
+
+        </>
+
     )
 }
 

@@ -1,8 +1,10 @@
-import React, { useRef, useEffect, useState } from 'react'
+import React, { useRef, useEffect, useState, useContext } from 'react'
 import { useNavigate } from "react-router-dom";
+import AppContext from '../context/AppContext';
 const Profile = () => {
 
-
+    //const { setDisplay } = useContext(AppContext);
+    const { setAlertPopup, setAlertMessage, setAlertColor, setDisplay } = useContext(AppContext);
     const navigate = useNavigate();
     /*  const elements = [];
   
@@ -50,19 +52,36 @@ const Profile = () => {
 
 
     const handlesave = () => {
-
+        setDisplay(true);
         const form = new FormData(profileformRef.current);
 
         // console.log(form);
 
-        fetch(' https://carried-overturn-joystick.ngrok-free.dev/api/user/profile/save', {
+        fetch('https://carried-overturn-joystick.ngrok-free.dev/api/user/profile/save', {
             method: "POST",
             body: form,
             credentials: 'include'
         }).then(res => res.json()).then(data => {
+            setDisplay(false);
+
             if (profileimageRef.current) {
                 profileimageRef.current.value = "";
-            } console.log(data)
+            }
+            if (data.status) {
+                setAlertColor('rgb(94, 223, 94)');
+            }
+            else {
+                setAlertColor('#ee1717');
+            }
+            setAlertPopup(true);
+            setAlertMessage(data.message);
+            setTimeout(() => {
+                setAlertPopup(false);
+                setAlertMessage('');
+            }, 2000);
+
+
+            //console.log(data)
         });
     }
 

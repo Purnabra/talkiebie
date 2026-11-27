@@ -3,9 +3,9 @@ import { TbBackground } from 'react-icons/tb';
 
 import { useNavigate } from 'react-router-dom';
 
-const ChatList = ({ selectedUserId, onSelectUser, isChatOpen }) => {
+const ChatList = ({ selectedUserId, isChatOpen, users }) => {
     const [activeFilter, setActiveFilter] = useState('All');
-    const [users, setUsers] = useState([]);
+
 
     const navigate = useNavigate();
 
@@ -15,19 +15,13 @@ const ChatList = ({ selectedUserId, onSelectUser, isChatOpen }) => {
         { key: 'Pinned', label: 'Pinned', count: 1 },
         { key: 'Unread', label: 'Unread', count: 134 },
     ];
+    // console.log('hello chat');
     // console.log(users);
 
 
     useEffect(() => {
-        fetch(`https://carried-overturn-joystick.ngrok-free.dev/api/user/chat`, {
-            method: "GET",
-            credentials: "include"
-        }).then((resp1) => resp1.json()).then((data) => {
-            setUsers(data.data);
-            //   console.log(users);
-        }).catch(err => {
-            setUsers([]);
-        })
+
+
     }, [])
 
 
@@ -45,7 +39,7 @@ const ChatList = ({ selectedUserId, onSelectUser, isChatOpen }) => {
                 <h2>MESSAGES</h2>
                 <div className="chat-list-header-actions">
                     <button className="chat-list-header-btn" aria-label="Search">
-                        🔍 
+                        🔍
                     </button>
                     <button className="chat-list-header-btn" aria-label="New message">
                         ＋
@@ -97,7 +91,7 @@ const ChatList = ({ selectedUserId, onSelectUser, isChatOpen }) => {
                         onClick={() => {
                             //  console.log(isChatOpen);
                             if (isChatOpen) {
-                                navigate(`/content/${btoa(user.id)}`, { replace: true });
+                                navigate(`/chat/${btoa(user.id)}`, { replace: true });
                             }
                             else {
                                 navigate(`/chat/${btoa(user.id)}`, { replace: true });

@@ -9,6 +9,10 @@ const Logout = () => {
 
     React.useEffect(() => {
 
+
+
+
+
         fetch('https://carried-overturn-joystick.ngrok-free.dev/api/user/logout', {
 
             credentials: "include",
@@ -17,7 +21,7 @@ const Logout = () => {
         }).then((resp) => resp.json()).then((data) => {
 
             console.log(data);
-            navigate('/auth', { replace: true })
+            navigate('/login', { replace: true })
 
 
         }).catch((err) => console.log(err))

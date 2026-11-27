@@ -1,8 +1,11 @@
 import React from 'react';
+
+import { useNavigate } from "react-router-dom";
+
 //import styles from './Register.module.css'; // adjust path
 
 const Register = ({ isLogin, styles, setIsLogin, setPopup, setContent, el }) => {
-
+    const navigate = useNavigate();
     // console.log(styles);
     const registerSubmit = (e) => {
 
@@ -41,13 +44,14 @@ const Register = ({ isLogin, styles, setIsLogin, setPopup, setContent, el }) => 
 
     return (
         <div
-            className={`${styles['form-box']} ${!isLogin ? styles.active : ''}`}
+            className={`${styles['form-box']} ${styles.active}`}
             id="register-form"
         >
             <div className={styles['logo-header']}>
                 <h2>Create Account</h2>
                 <p>Join us today</p>
             </div>
+
 
             <form onSubmit={registerSubmit} id="registerForm">
                 <div className={styles['input-group']}>
@@ -66,7 +70,7 @@ const Register = ({ isLogin, styles, setIsLogin, setPopup, setContent, el }) => 
 
             <div className={styles['toggle-text']}>
                 Already have an account?{' '}
-                <a href="#" onClick={(e) => { e.preventDefault(); setIsLogin(true); }}>
+                <a href="#" onClick={(e) => { e.preventDefault(); navigate('/login', { replace: true }); }}>
                     Log in
                 </a>
             </div>

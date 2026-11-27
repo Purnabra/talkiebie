@@ -11,17 +11,14 @@ const ProtectedRoute = () => {
     const [authenticated, setAuthenticated] = React.useState(false);
     const location = useLocation();
 
-    /*setTimeout(() => {
+    setTimeout(() => {
         setUrl(location.pathname);
-    }, 0);*/
-    // setUrl(location.pathname);
-
-    //console.log(url);
+    }, 0);
 
     React.useEffect(() => {
 
-
-        //   console.log(url);
+        if (!url) return;
+        //  console.log(url);
         fetch(`https://carried-overturn-joystick.ngrok-free.dev/api/user/authenticate`, {
             method: "GET",
             credentials: "include"
@@ -35,25 +32,8 @@ const ProtectedRoute = () => {
 
                 setAuthenticated(data.status);
                 setLoading(false);
-                // setData(data.data);
 
-                /* fetch(`https://carried-overturn-joystick.ngrok-free.dev/api/user/chat`, {
-                     method: "GET",
-                     credentials: "include"
-                 }).then((resp1) => resp1.json()).then((data) => {
- 
-                     setAuthenticated(data.status);
-                     setLoading(false);
-                     setData(data.data);
- 
-                 }).catch(err => {
- 
-                     setAuthenticated(false);
-                     setLoading(false);
-                     setData([]);
- 
- 
-                 })*/
+
 
 
 
@@ -71,7 +51,7 @@ const ProtectedRoute = () => {
         return <div>Checking authentication...</div>;
     }
     if (!authenticated) {
-        return <Navigate to="/auth" replace />;
+        return <Navigate to="/login" replace />;
     }
     // console.log('hello world')
     //console.log(payloaduser);

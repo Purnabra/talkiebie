@@ -5,7 +5,7 @@ import AppContext from '../context/AppContext';
 
 const ChangePassword = () => {
 
-    const { setAlertPopup, setAlertMessage, setAlertColor } = useContext(AppContext);
+    const { setAlertPopup, setAlertMessage, setAlertColor, setDisplay } = useContext(AppContext);
     const [currentpass, setCurrentpass] = useState(<FaEye style={{ fontSize: "28px" }} />);
     const [newpass, setNewpass] = useState(<FaEye style={{ fontSize: "28px" }} />);
     const [confirmpass, setConfirmpass] = useState(<FaEye style={{ fontSize: "28px" }} />);
@@ -57,6 +57,8 @@ const ChangePassword = () => {
 
     const handleSubmit = (e) => {
         e.preventDefault();
+
+        setDisplay(true);
         const formData = new FormData(currentform.current);
         fetch(`https://carried-overturn-joystick.ngrok-free.dev/api/user/change-password`, {
             method: "POST",
@@ -66,7 +68,7 @@ const ChangePassword = () => {
         })
             .then((resp) => resp.json())
             .then((data) => {
-
+                setDisplay(false);
                 if (data.status) {
                     setAlertColor('rgb(94, 223, 94)');
                 }
@@ -98,7 +100,7 @@ const ChangePassword = () => {
 
 
 
-                        <input type={currentpassIn.current} name='currentpass' id="currentpass" placeholder='Current Password' style={{ width: "95%", height: "100%", background: "#0f0f0f", border: "1px solid rgb(91, 89, 89)", outline: "none", color: "white", fontWeight: "500", fontSize: "16px", padding: "15px", borderRadius: "8px 0px 0px 8px", borderRight: "none" }} autoComplete="off" />
+                        <input type={currentpassIn.current} name='currentpass' id="currentpass" placeholder='Current Password' style={{ width: "95%", height: "53px", background: "#0f0f0f", border: "1px solid rgb(91, 89, 89)", outline: "none", color: "white", fontWeight: "500", fontSize: "16px", padding: "15px", borderRadius: "8px 0px 0px 8px", borderRight: "none" }} autoComplete="off" />
 
                         <div style={{ position: "absolute", top: "0px", right: "0px", zIndex: "1", width: "47px", height: "53px", border: "1px solid rgb(91, 89, 89)", borderRadius: "0px 8px 8px 0px", borderLeft: "none", background: "rgb(15, 15, 15)" }}></div>
 
@@ -124,7 +126,7 @@ const ChangePassword = () => {
 
                     <div style={{ position: "relative" }}>
 
-                        <input type={newpassIn.current} name='newpass' id="newpass" placeholder='New Password' style={{ width: "95%", height: "100%", background: "#0f0f0f", border: "1px solid rgb(91, 89, 89)", outline: "none", color: "white", fontWeight: "500", fontSize: "16px", padding: "15px", borderRadius: "8px 0px 0px 8px", borderRight: "none" }} />
+                        <input type={newpassIn.current} name='newpass' id="newpass" placeholder='New Password' style={{ width: "95%", height: "53px", background: "#0f0f0f", border: "1px solid rgb(91, 89, 89)", outline: "none", color: "white", fontWeight: "500", fontSize: "16px", padding: "15px", borderRadius: "8px 0px 0px 8px", borderRight: "none" }} />
 
                         <div style={{ position: "absolute", top: "0px", right: "0px", zIndex: "1", width: "47px", height: "53px", border: "1px solid rgb(91, 89, 89)", borderRadius: "0px 8px 8px 0px", borderLeft: "none", background: "rgb(15, 15, 15)" }}></div>
 
@@ -139,7 +141,7 @@ const ChangePassword = () => {
 
 
 
-                        <input type={confirmpassIn.current} name='confirmpass' id="confirmpass" placeholder='Confirm New Password' style={{ width: "95%", height: "100%", background: "#0f0f0f", border: "1px solid rgb(91, 89, 89)", outline: "none", color: "white", fontWeight: "500", fontSize: "16px", padding: "15px", borderRadius: "8px 0px 0px 8px", borderRight: "none" }} />
+                        <input type={confirmpassIn.current} name='confirmpass' id="confirmpass" placeholder='Confirm New Password' style={{ width: "95%", height: "53px", background: "#0f0f0f", border: "1px solid rgb(91, 89, 89)", outline: "none", color: "white", fontWeight: "500", fontSize: "16px", padding: "15px", borderRadius: "8px 0px 0px 8px", borderRight: "none" }} />
 
                         <div style={{ position: "absolute", top: "0px", right: "0px", zIndex: "1", width: "47px", height: "53px", border: "1px solid rgb(91, 89, 89)", borderRadius: "0px 8px 8px 0px", borderLeft: "none", background: "rgb(15, 15, 15)" }}></div>
 

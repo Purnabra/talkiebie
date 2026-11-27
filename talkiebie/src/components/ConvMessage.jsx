@@ -1,10 +1,20 @@
 import React from 'react'
-import AudioControl from "./AudioControl"
-const ConvMessage = ({ html, scrollEl }) => {
-
+import AudioControl from "./AudioControl";
+import AllConnection from '../context/AllConnection';
+const ConvMessage = ({ html }) => {
+    const { scrollEl } = React.useContext(AllConnection);
     const formatter = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit' });
-    console.log(html);
+    //  console.log(html);
     // console.log(scrollEl.current)
+
+    React.useEffect(() => {
+        setTimeout(() => {
+            scrollEl.current.scrollTop = scrollEl.current.scrollHeight;
+        }, 0);
+
+
+
+    }, [html])
 
     return (
         <div className="convemessages" style={{ background: "#0f0f0f", scrollbarWidth: "none" }} id="scrollEl" ref={scrollEl} >
@@ -19,12 +29,14 @@ const ConvMessage = ({ html, scrollEl }) => {
             {html.map((item, index) => {
                 if (item.type === 'sender') {
 
+
+                    //    if (item.mode == 'audio') { console.log(item.status); }
                     // console.log();
 
                     return <div key={index} className="senderContainer arrowm">
                         <div className="sender mepop">
 
-                            {(item.mode == 'audio') ? <AudioControl audioFileName={`https://carried-overturn-joystick.ngrok-free.dev/${item.message}.ogg`} /> : <div className="thereply">
+                            {(item.mode == 'audio') ? <AudioControl mode={"sender"} status={item.status} audioFileName={`https://carried-overturn-joystick.ngrok-free.dev/uploads/${item.message}-final.webm`} /> : <div className="thereply">
                                 <p>{item.message}</p>
                                 <div className="time">
                                     <p>{formatter.format(new Date(item.time))}</p>
@@ -49,7 +61,7 @@ const ConvMessage = ({ html, scrollEl }) => {
                         <div className="reciver mepop">
 
 
-                            {(item.mode == 'audio') ? <AudioControl audioFileName={`https://carried-overturn-joystick.ngrok-free.dev/${item.message}.ogg`} /> : <div className="thereply">
+                            {(item.mode == 'audio') ? <AudioControl mode={"receiver"} status={item.status} audioFileName={`https://carried-overturn-joystick.ngrok-free.dev/uploads/${item.message}-final.webm`} /> : <div className="thereply">
                                 <p>{item.message}</p>
                                 <div className="time">
                                     <p>{formatter.format(new Date(item.time))}</p>

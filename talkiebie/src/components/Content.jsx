@@ -4,41 +4,41 @@ import ConvHeader from "./ConvHeader";
 import ConvFooter from "./ConvFooter";
 
 import { useParams } from "react-router-dom";
+import AllConnection from '../context/AllConnection';
+import Audio from "./Audio";
+const Content = ({ loginId, chatId }) => {
+    const params = useParams();
+    const [connect, setConnect] = React.useState(null);
 
-//import Audio from "./Audio";
-const Content = () => {
 
-    const [html, setHtml] = React.useState([]);
-    const scrollEl = React.useRef(null);
+
+
+
+
+    /*
+        React.useEffect(() => {
+            if (!chatId) {
+                return;
+            }
+            setConnect(`chat_${loginId}_${chatId}`);
+        }, [chatId, loginId])
+    */
+
+    const { html, setHtml, socket, scrollEl } = React.useContext(AllConnection);
+
     const socketReady = React.useRef(null);
     const [audio, setAudio] = React.useState(false);
     const [footer, setFooter] = React.useState("flex");
     const [ws, setWs] = React.useState(null);
 
-    const params = useParams();
+
 
 
     const [leftOptionsDisplay, setLeftOptionsDisplay] = React.useState("none");
 
 
 
-    React.useEffect(() => {
-        //console.log('hello world');
 
-
-        socketReady.current = new Promise((resolve, reject) => {
-            const webSocket = new WebSocket('ws://carried-overturn-joystick.ngrok-free.dev');
-            setWs(webSocket);
-            webSocket.onopen = () => {
-                console.log("WebSocket connected");
-                resolve(webSocket);
-            };
-
-            webSocket.onerror = (error) => {
-                reject(error);
-            };
-        });
-    }, [])
 
     // console.log(params);
 
@@ -113,9 +113,9 @@ const Content = () => {
             </div>
 
             <ConvHeader setLeftOptionsDisplay={setLeftOptionsDisplay} />
-            {<ConvMessage html={html} scrollEl={scrollEl} />}
-            {ws && <ConvFooter html={html} setHtml={setHtml} scrollEl={scrollEl} footer={footer} setFooter={setFooter} setAudio={setAudio} ws={ws} socketReady={socketReady} />}
-            {/*audio && <Audio setFooter={setFooter} setAudio={setAudio} ws={ws} setHtml={setHtml} />*/}
+            {<ConvMessage html={html} />}
+            <ConvFooter html={html} setHtml={setHtml} footer={footer} setFooter={setFooter} setAudio={setAudio} loginId={loginId} chatId={chatId} />
+            {/*audio && <Audio setFooter={setFooter} setAudio={setAudio} setHtml={setHtml} loginId={loginId} chatId={chatId} />*/}
         </div>
     )
 }

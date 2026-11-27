@@ -7,6 +7,7 @@ const fs = require('fs');
 
 const fsprm = require('fs').promises;
 
+const cookieParser = require('cookie-parser');
 
 const ffmpeg = require('fluent-ffmpeg');
 
@@ -18,6 +19,20 @@ const { WebSocketServer } = require('ws');
 const express = require('express');
 const session = require('express-session');
 const jwt = require('jsonwebtoken');
+
+const sessionMiddleware = session({
+    secret: process.env.APP_SESSION_KEY,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        secure: true,
+
+        httpOnly: true,
+        sameSite: 'none'
+
+
+    }
+});
 //const currentime = Date.now();
 
 //console.log(crypto.randomUUID());
@@ -41,17 +56,84 @@ const app = express();
 app.set('trust proxy', 1);
 const PORT = process.env.APP_PORT;
 const server = http.createServer(app);
-const webSocketServer = new WebSocketServer({ server: server });
+const webSocketServer = new WebSocketServer({ noServer: true });
 const connection = {};
 const register_user = [];
 const offline_messages = {};
 let socketId = 0;
-webSocketServer.on('connection', (ws) => {
+const socketMap = new Map();
+const socketMapAudio = new Map();
+
+
+server.on("upgrade", (req, socket, head) => {
+    const res = new http.ServerResponse(req);
+    sessionMiddleware(req, res, () => {
+        webSocketServer.handleUpgrade(req, socket, head, (ws) => {
+            webSocketServer.emit('connection', ws, req);
+        })
+    })
+})
+webSocketServer.on('connection', (ws, req) => {
     const id = ++socketId;
     console.log("CONNECTED:", id);
     ws.id = id;
+    const loginid = req.session?.authorization?.user?.sub;
 
+    socketMap.set(loginid, ws);
+
+    //console.log(req.session)
     let audioStream = null;
+
+    const backgroundConversion = async (tokenid, chatid) => {
+
+
+
+        ffmpeg(path.join(__dirname, 'public', 'uploads', `${tokenid}.webm`))
+            .noVideo()
+            .audioCodec("copy")
+            .format("webm")
+            .save(path.join(__dirname, 'public', 'uploads', `${tokenid}-final.webm`))
+            .on("end", () => {
+
+                fs.unlinkSync(path.join(__dirname, 'public', 'uploads', `${tokenid}.webm`));
+                console.log(`${ws.audioChunk.tokenId} webm to ogg Conversion Done`);
+
+                // console.log(ws);
+
+                ws.send(JSON.stringify({ chatId: chatid, type: "successmessage", token: ws.audioChunk.tokenId, status: "completed" }));
+
+                if (socketMap.has(chatid)) {
+                    socketMap.get(chatid).send(JSON.stringify({ chatId: loginid, type: "successmessage", token: ws.audioChunk.tokenId, status: "completed" }));
+                }
+
+
+
+
+
+                //  
+            })
+            .on("error", (err) => {
+                console.error("FFmpeg error:", err);
+            });
+
+
+
+
+
+    }
+
+    const interval = setInterval(() => {
+
+        if (ws.readyState === WebSocket.OPEN) {
+            ws.ping();
+        }
+
+    }, 20000);
+
+    ws.on("pong", () => {
+        // console.log("Browser is responding");
+    });
+
     //  ws.send(JSON.stringify({ type: "success", message: "you Are Connected!!" }))
     ws.on('message', (data, isBinary) => {
         //     console.log(data.toString());
@@ -59,94 +141,100 @@ webSocketServer.on('connection', (ws) => {
             if (!audioStream) {
                 return;
             }
-
-
             audioStream.write(data);
-            console.log("audio detected!!");
+            console.log("audio byte inserting!!");
             return;
         }
         const jsonObj = JSON.parse(data.toString());
-        console.log(jsonObj);
+
+        // console.log(jsonObj);
 
 
         if (jsonObj['type'] == 'register') {
-            ws.authUser = { 'loginId': jsonObj['loginId'], 'chatId': jsonObj['chatId'] }
-            if (!connection[ws.authUser['loginId']] || !connection[ws.authUser['loginId']][ws.authUser['chatId']]) {
-                if (!connection[ws.authUser['loginId']]) connection[ws.authUser['loginId']] = {};
-                connection[ws.authUser['loginId']][ws.authUser['chatId']] = ws;
+
+            if (!register_user.includes(loginid)) {
+
+                register_user.push(loginid);;
+
             }
-            return;
+            if (offline_messages[loginid] && offline_messages[loginid][jsonObj['chatId']]) {
+
+
+                if (socketMap.has(loginid)) {
+
+                    // console.log('offline websocket');
+                    socketMap.get(loginid).send(JSON.stringify({ chatId: jsonObj['chatId'], type: "offlinemessage", data: offline_messages[loginid][jsonObj['chatId']] }));
+                    offline_messages[loginid][jsonObj['chatId']] = [];
+                }
+
+
+
+            }
+
         }
 
 
+
+
         if (jsonObj["type"] === 'audio-start') {
+            //  console.log(jsonObj);
+            //    return;
             if (audioStream) { audioStream.end(); audioStream = null; return; }
-            // if (!ws.id) ws.id = id;
-            if (!ws.authUser) ws.authUser = { 'loginId': jsonObj['loginId'], 'chatId': jsonObj['chatId'] };
 
-            if (!offline_messages[ws.authUser['chatId']] || !offline_messages[ws.authUser['chatId']][ws.authUser['loginId']]) {
-                if (!offline_messages[ws.authUser['chatId']]) { offline_messages[ws.authUser['chatId']] = {} }
-
-
-                if (!offline_messages[ws.authUser['chatId']][ws.authUser['loginId']]) { offline_messages[ws.authUser['chatId']][ws.authUser['loginId']] = []; }
-            }
-            if (!connection[ws.authUser['loginId']] || !connection[ws.authUser['loginId']][ws.authUser['chatId']]) {
-                if (!connection[ws.authUser['loginId']]) connection[ws.authUser['loginId']] = {};
-                connection[ws.authUser['loginId']][ws.authUser['chatId']] = ws;
-            }
-
-            ws.audioChunk = { tokenId: crypto.randomUUID() };
+            ws.audioChunk = { tokenId: jsonObj["token"] };
             audioStream = fs.createWriteStream(path.join(__dirname, 'public', 'uploads', `${ws.audioChunk.tokenId}.webm`));
             console.log("audio started!!");
             return;
         }
         if (jsonObj["type"] === 'audio-end') {
+
+            //   console.log(jsonObj);
+            // return;
             if (!audioStream) return;
+            const finalstream = audioStream;
             // console.log()
             audioStream.end(() => {
-                audioStream = null;
-
-
-                if (fs.existsSync(path.join(__dirname, 'public', 'uploads', `${ws.audioChunk.tokenId}.webm`))) {
-
-                    ffmpeg(path.join(__dirname, 'public', 'uploads', `${ws.audioChunk.tokenId}.webm`))
-                        .noVideo()
-                        .audioCodec("copy")
-                        .format("ogg")
-                        .save(path.join(__dirname, 'public', 'uploads', `${ws.audioChunk.tokenId}.ogg`))
-                        .on("end", () => {
-
-                            ws.send(JSON.stringify({ type: "audio", mode: "sender", token: ws.audioChunk.tokenId, time: Date.now() }));
-                            if (connection[ws.authUser['chatId']] && connection[ws.authUser['chatId']][ws.authUser['loginId']]) {
-                                connection[ws.authUser['chatId']][ws.authUser['loginId']].send(JSON.stringify({ type: "audio", mode: "receiver", token: ws.audioChunk.tokenId, time: Date.now() }));
-                            }
-                            else {
-
-                                if (offline_messages[ws.authUser['chatId']] && offline_messages[ws.authUser['chatId']][ws.authUser['loginId']]) {
-                                    offline_messages[ws.authUser['chatId']][ws.authUser['loginId']].push({ type: "receiver", mode: "audio", message: ws.audioChunk.tokenId, time: Date.now() })
-                                }
-
-                            }
-                            console.log(`${ws.audioChunk.tokenId} webm to ogg Conversion Done`);
+                // if (!audioStream) return;
 
 
 
+                ws.send(JSON.stringify({ chatId: jsonObj['chatId'], type: "audio", mode: "sender", token: ws.audioChunk.tokenId, time: Date.now(), status: "processing" }));
+                if (socketMap.has(jsonObj['chatId'])) {
+                    socketMap.get(jsonObj['chatId']).send(JSON.stringify({ chatId: loginid, type: "audio", mode: "receiver", token: ws.audioChunk.tokenId, time: Date.now(), status: "processing" }));
+                }
+                else {
 
-                            fs.unlinkSync(path.join(__dirname, 'public', 'uploads', `${ws.audioChunk.tokenId}.webm`));
-                        })
-                        .on("error", (err) => {
-                            console.error("FFmpeg error:", err);
-                        });
+
+
+                    offline_messages[jsonObj['chatId']][loginid].push({ type: "receiver", mode: "audio", message: ws.audioChunk.tokenId, time: Date.now(), status: "completed" })
+
 
 
                 }
+
+                // fs.unlinkSync(path.join(__dirname, 'public', 'uploads', `${ws.audioChunk.tokenId}.webm`));
+
+
+
+                backgroundConversion(ws.audioChunk.tokenId, jsonObj['chatId']);
+
+
+
+                audioStream = null;
                 console.log("audio end!!");
 
             });
             return;
         }
 
+
+
+
+
         if (jsonObj["type"] === 'audio-terminate') {
+
+            // console.log(jsonObj);
+            // return;
             if (!audioStream) return;
             // console.log()
             audioStream.end(() => {
@@ -157,58 +245,87 @@ webSocketServer.on('connection', (ws) => {
             });
 
 
-
+            if (fs.existsSync(path.join(__dirname, 'public', 'uploads', `${ws.audioChunk.tokenId}.webm`))) {
+                // fs.unlinkSync(path.join(__dirname, 'public', 'uploads', `${ws.audioChunk.tokenId}.webm`));
+            }
 
             return;
         }
 
-        if (!offline_messages[ws.authUser['chatId']]) {
-            offline_messages[ws.authUser['chatId']] = {}
-        }
-        if (!offline_messages[ws.authUser['chatId']][ws.authUser['loginId']]) {
-            offline_messages[ws.authUser['chatId']][ws.authUser['loginId']] = [];
-        }
-
-        if (offline_messages[ws.authUser['loginId']] && offline_messages[ws.authUser['loginId']][ws.authUser['chatId']]) {
-            ws.send(JSON.stringify({ type: "offlinemessage", data: offline_messages[ws.authUser['loginId']][ws.authUser['chatId']] }));
-            offline_messages[ws.authUser['loginId']][ws.authUser['chatId']] = [];
-        }
 
 
+
+        if (!offline_messages[jsonObj['chatId']]) {
+            offline_messages[jsonObj['chatId']] = {}
+        }
+        if (!offline_messages[jsonObj['chatId']][loginid]) {
+            offline_messages[jsonObj['chatId']][loginid] = [];
+        }
 
         if (jsonObj['type'] == "message") {
 
-            // console.log(ws.authUser['chatId']);
-            //  console.log(ws.authUser['loginId']);
-            //  console.log(connection);
+            if (socketMap.has(jsonObj['chatId'])) {
 
-            if (connection[ws.authUser['chatId']] && connection[ws.authUser['chatId']][ws.authUser['loginId']]) {
+                // console.log('inside websocket');
+                socketMap.get(jsonObj['chatId']).send(JSON.stringify({ chatId: loginid, type: "message", message: jsonObj['message'], time: Date.now() }))
 
-                console.log("inside websocket");
-                connection[ws.authUser['chatId']][ws.authUser['loginId']].send(JSON.stringify({ type: "message", message: jsonObj['message'], time: Date.now() }));
-
+            } else {
+                offline_messages[jsonObj['chatId']][loginid].push({ type: "receiver", message: jsonObj['message'], time: Date.now() })
 
             }
-            else {
-                if (offline_messages[ws.authUser['chatId']] && offline_messages[ws.authUser['chatId']][ws.authUser['loginId']]) {
-                    offline_messages[ws.authUser['chatId']][ws.authUser['loginId']].push({ type: "receiver", message: jsonObj['message'], time: Date.now() })
-                }
-            }
+
         }
         // console.log(offline_messages);
     }
     )
-    ws.on('close', () => {
+    ws.on('close', (code, reason) => {
         // console.log(key);
         console.log(`connection ${ws.id} closed`);
-        if (ws.authUser) {
-            connection[ws.authUser['loginId']][ws.authUser['chatId']] = null;
-            delete connection[ws.authUser['loginId']][ws.authUser['chatId']];
+
+        if (audioStream) {
+            audioStream.end(() => {
+
+                audioStream = null;
+
+                console.log(ws.audioChunk.tokenId);
+                if (fs.existsSync(path.join(__dirname, 'public', 'uploads', `${ws.audioChunk.tokenId}.webm`))) {
+                    fs.unlinkSync(path.join(__dirname, 'public', 'uploads', `${ws.audioChunk.tokenId}.webm`));
+                }
+                console.log('audio stream terminated');
+
+
+            });
+
         }
+
+        if (reason) { console.log(reason.toString()); }
+
+
+        if (socketMap.has(loginid)) {
+
+            socketMap.delete(loginid);
+
+        }
+
+
+        clearInterval(interval);
+
     })
     ws.on('error', (err) => {
-        console.log(err);
+
+
+        console.log(err.message);
+
     })
+
+    if (!loginid) {
+
+        //ws.emit("error", new Error("you are not authorized"));
+        ws.close(1008, "you are not authorized");
+        // return;
+    }
+
+
 })
 webSocketServer.on('error', (err) => {
     console.log(err);
@@ -217,21 +334,22 @@ const cors = (req, res, next) => {
 
     const allowedOrigins = [
         "http://localhost:5173",
-        "http://192.168.1.4:5173"
+        "http://192.168.1.5:5173",
+        "http://10.67.8.11:5173"
     ];
 
 
 
     const origin = req.headers.origin;
-    /*  console.log(
-          'CORS:',
-          req.method,
-          req.originalUrl,
-          'Origin:',
-          req.headers.origin
-      );
-  
-  */
+    /* console.log(
+         'CORS:',
+         req.method,
+         req.originalUrl,
+         'Origin:',
+         req.headers.origin
+     );
+ 
+ */
 
 
 
@@ -260,19 +378,9 @@ app.use(cors);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')))
 app.use(express.urlencoded({ extended: false }));
-app.use('/api', session({
-    secret: process.env.APP_SESSION_KEY,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-        secure: true,
+app.use('/api', sessionMiddleware)
 
-        httpOnly: true,
-        sameSite: 'none'
-
-
-    }
-}))
+app.use(cookieParser());
 const checkAuth = (req, res, next) => {
 
     //  console.log(req.session);
@@ -292,6 +400,20 @@ app.get('/test', (req, res) => {
     return res.status(200).send('ok');
 
 })
+
+
+app.get("/clear-all-cookies", (req, res) => {
+    for (const name of Object.keys(req.cookies || {})) {
+        res.clearCookie(name, {
+            path: "/"
+        });
+    }
+
+    res.json({
+        status: true,
+        message: "Cookie-clearing instructions sent"
+    });
+});
 app.use('/api', Router);
 app.use('/api/user', checkAuth, apiRouter);
 app.use((err, req, res, next) => {

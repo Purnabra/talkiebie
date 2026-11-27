@@ -4,7 +4,7 @@ body,
 #root {
   height: 100%;
   margin: 0;
-  overflow: hidden;
+  /* overflow: hidden;*/
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -581,12 +581,27 @@ body,
 /* Conversation */
 
 .conversation {
-  width: 100%;
+  /* width: 100%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   position: relative;
+  height: 100vh;*/
+
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  /* justify-content: space-between; <-- REMOVE THIS */
+  position: relative;
+
+  /* THE FIX FOR MOBILE: Use dvh instead of vh */
   height: 100vh;
+  /* Fallback for old browsers */
+  height: 100dvh;
+  /* Dynamic viewport height: fixes the address bar issue */
+
+  overflow: hidden;
+  /* Prevents the whole page from scrolling */
 }
 
 .conversation-setting {
@@ -761,7 +776,7 @@ textarea {
 }
 
 .senderContainer .sender:first-child .thereply::before {
-  border-color: #0f1f41 transparent transparent transparent;
+  border-color: #161f33 transparent transparent transparent;
 }
 
 .emoji {
@@ -1007,12 +1022,32 @@ textarea {
   width: 100%;
   max-width: 280px;
   position: relative;
-  overflow: hidden
+  overflow: hidden;
+  padding-bottom: 6px;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  outline: none;
+}
+
+.progressbarBox {
+
+  padding: 7px 0px 7px 0px;
+  width: 100%;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  outline: none;
+
 }
 
 .audioControls-container #audioContainer {
 
-  background: #d6d6d6;
+  background: #9ca3af;
   width: 95%;
   height: 4.2px;
   position: relative;
@@ -1038,6 +1073,7 @@ textarea {
   top: -5px;
   border-radius: 50%;
   left: 0%;
+  transform: translateX(-6%);
   background: #1482d1
 }
 
@@ -1048,7 +1084,7 @@ textarea {
   width: 100%;
   display: flex;
   align-items: center;
-  margin-top: 10px;
+  padding-top: 10px;
   gap: 8px
 }
 
@@ -1060,13 +1096,14 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   background-color: rgba(142, 178, 236, 0.2);
   border-radius: 50%;
   color: rgb(240, 10, 6);
   cursor: pointer;
   user-select: none;
+  margin-left: 4px;
 }
 
 
@@ -1187,9 +1224,11 @@ textarea {
   width: 100%;
   height: 45px;
   background: rgba(85, 85, 85, 1);
-  margin-bottom: 1px;
+  /* margin-bottom: 1px;*/
   gap: 0px;
-  z-index: 99
+  z-index: 99;
+  position: absolute;
+  bottom: 0;
 }
 
 .footerConv .convmessageInput {
@@ -1228,6 +1267,7 @@ textarea {
   height: 62px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   position: relative;
+  flex-shrink: 0;
   ;
 }
 
@@ -1560,9 +1600,9 @@ textarea {
 
   display: flex;
   width: 100%;
-  transform: translateX(0px);
+  /*transform: translateX(0px);*/
   /*  gap: 10px;*/
-  transition: transform 0.4s ease;
+  transition: transform 0.2s ease;
 
   user-select: none;
   -webkit-user-select: none;
@@ -1631,4 +1671,112 @@ img {
   100% {
     width: 400px
   }
+}
+
+
+
+.backdropAudioControlFilter {
+
+  width: 100%;
+  max-width: 280px;
+  padding: 8px 5px 6px 5px;
+  height: 100%;
+  background: #58414100;
+  opacity: 0.4;
+  cursor: not-allowed;
+
+
+
+
+}
+
+
+.backdropAudioControlFilterRemove {
+
+  width: 100%;
+  max-width: 280px;
+  padding: 8px 5px 6px 5px;
+
+
+
+
+
+}
+
+
+
+/* Container matching the black feed column */
+.feed-container {
+  flex: 1;
+  background-color: #000;
+  /* Deep black background */
+  min-height: 100vh;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #333;
+  /* Separator from sidebar */
+  border-left: 1px solid #333;
+  /* Separator from right sidebar */
+}
+
+.feed-header {
+  padding: 20px;
+  border-bottom: 1px solid #333;
+  position: sticky;
+  top: 0;
+  background-color: #000;
+  z-index: 10;
+}
+
+.feed-header h2 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+/* Center the empty state */
+.feed-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  /* Takes up remaining height */
+  padding: 60px 20px;
+  text-align: center;
+  color: #888;
+  /* Grey text */
+}
+
+.empty-icon {
+  margin-bottom: 20px;
+  color: #333;
+  /* Darker grey for the icon */
+}
+
+.empty-icon svg {
+  width: 80px;
+  height: 80px;
+}
+
+.empty-state h3 {
+  color: #fff;
+  font-size: 1.2rem;
+  margin: 0 0 10px 0;
+}
+
+.empty-state p {
+  font-size: 0.9rem;
+  max-width: 300px;
+  line-height: 1.5;
+  margin: 0;
 }
